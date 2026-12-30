@@ -1,5 +1,26 @@
 import { queryEquals } from '../lib/firestoreRest';
+import { sanitizeHtml } from '../lib/sanitizeHtml';
+import { contentModeOf } from '../lib/sections';
 import { isSafeUrl, videoEmbedUrl, videoFileUrl } from '../lib/validation';
+
+// Sections are sanitised again on the way out, whatever is stored. Unsafe image URLs are dropped.
+export function mapSections(raw) {
+  return (Array.isArray(raw) ? raw : [])
+    .filter((s) => s && typeof s === 'object')
+    .map((s, i) => ({
+      id: String(s.id || `s${i}`),
+      title: String(s.title || ''),
+      subtitle: String(s.subtitle || ''),
+      html: sanitizeHtml(s.html),
+      images: (Array.isArray(s.images) ? s.images : [])
+        .filter((m) => m && isSafeUrl(m.url))
+        .map((m) => ({ url: m.url, alt: m.alt || '', caption: m.caption || '' })),
+      visible: s.visible !== false,
+      anchor: String(s.anchor || ''),
+      order: Number.isFinite(Number(s.order)) && s.order !== '' && s.order != null ? Number(s.order) : i,
+    }))
+    .sort((a, b) => a.order - b.order);
+}
 
 // Maps a project document to the fields the public pages need. Unsafe URLs and unknown video
 // providers are dropped here. The admin preview uses it too, so it shows what visitors will see.
@@ -25,6 +46,8 @@ export function mapPublicProject(id, data) {
     gallery: (Array.isArray(data.gallery) ? data.gallery : [])
       .filter((img) => isSafeUrl(img.url))
       .map((img) => ({ url: img.url, alt: img.alt || '' })),
+    contentMode: contentModeOf(data),
+    sections: mapSections(data.sections),
     videoEmbedUrl: videoEmbedUrl(video),
     videoFileUrl: videoFileUrl(video),
     categoryIds: Array.isArray(data.categoryIds) ? data.categoryIds : [],
