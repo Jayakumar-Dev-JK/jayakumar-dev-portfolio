@@ -12,6 +12,7 @@ import MediaAdmin from './MediaAdmin';
 import TechStackAdmin from './TechStackAdmin';
 import ResumeAdmin from './ResumeAdmin';
 import AdminShell from './AdminShell';
+import DraftPreviewPage from './project/DraftPreviewPage';
 import './admin.css';
 
 // Private admin area, mounted at /admin/*. Not linked from the public site.
@@ -242,6 +243,7 @@ export default function AdminApp() {
         <Routes>
           <Route path="login" element={<LoginPage />} />
           <Route element={<RequireAdmin />}>
+            <Route path="preview" element={<DraftPreviewPage />} />
             <Route element={<AdminShell />}>
               <Route index element={<ProjectsList />} />
               <Route path="projects/new" element={<ProjectEditor />} />

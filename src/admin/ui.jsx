@@ -21,18 +21,25 @@ const VARIANTS = {
   primary: 'border-admin-accent-border bg-admin-accent-bg text-admin-accent-text hover:bg-admin-accent-bg-hover',
   secondary: 'border-admin-border text-admin-body hover:text-admin-accent',
   danger: 'border-admin-danger-border text-admin-danger-text hover:bg-admin-danger-bg',
+  // Three clear levels: solid (the one main action), outlined (secondary), text-only (tertiary).
+  solid: 'border-transparent bg-admin-accent-bright font-semibold text-slate-900 hover:bg-admin-accent',
+  tertiary: 'border-transparent text-admin-muted hover:bg-admin-info-bg hover:text-admin-accent',
 };
 
 export const buttonClass = {
   primary: `${buttonBase} ${VARIANTS.primary}`,
   secondary: `${buttonBase} ${VARIANTS.secondary}`,
   danger: `${buttonBase} ${VARIANTS.danger}`,
+  solid: `${buttonBase} ${VARIANTS.solid}`,
+  tertiary: `${buttonBase} ${VARIANTS.tertiary}`,
 };
 
 export const smallButtonClass = {
   primary: `${smallBase} ${VARIANTS.primary}`,
   secondary: `${smallBase} ${VARIANTS.secondary}`,
   danger: `${smallBase} ${VARIANTS.danger}`,
+  solid: `${smallBase} ${VARIANTS.solid}`,
+  tertiary: `${smallBase} ${VARIANTS.tertiary}`,
 };
 
 export const Button = React.forwardRef(function Button(

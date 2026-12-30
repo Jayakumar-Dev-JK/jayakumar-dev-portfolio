@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { getProject, unpublishProject } from '../services/projectService';
+import { getProject, unpublishProject, updateProject } from '../services/projectService';
 import { listCategories } from '../services/categoryService';
 import { SessionContext, UnsavedGuardProvider } from './ui';
 import { ProjectEditor } from './ProjectsAdmin';
@@ -74,13 +74,13 @@ beforeEach(() => {
 
 const bar = () => screen.getByRole('status', { name: '' }).parentElement; // the sticky action bar
 
-test('a published project has an Unpublish button next to Save changes, and no Save & publish', async () => {
+test('a published project has an Unpublish button next to Save changes, and no Publish', async () => {
   getProject.mockResolvedValue(project());
   renderEditor();
   await screen.findByRole('heading', { name: 'Edit project' });
   expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Unpublish' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Save & publish/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
   // They share the same action bar.
   expect(within(bar()).getByRole('button', { name: 'Unpublish' })).toBeInTheDocument();
 });
@@ -90,20 +90,46 @@ test('a draft has no Unpublish button', async () => {
   renderEditor();
   await screen.findByRole('heading', { name: 'Edit project' });
   expect(screen.queryByRole('button', { name: 'Unpublish' })).toBeNull();
-  expect(screen.getByRole('button', { name: /Save & publish/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Publish' })).toBeInTheDocument();
 });
 
-test('"View live page" sits next to "Preview page", not in the title row', async () => {
+test('"View live page" is a new-tab link for a published project, outside the title row', async () => {
   getProject.mockResolvedValue(project());
   renderEditor();
   await screen.findByRole('heading', { name: 'Edit project' });
   const live = screen.getByRole('link', { name: /View live page/ });
   expect(live).toHaveAttribute('href', '/projects/why-weds');
   expect(live).toHaveAttribute('target', '_blank');
-  const preview = screen.getByRole('button', { name: 'Preview page' });
-  expect(live.parentElement).toBe(preview.parentElement);
-  // The title row no longer carries it.
   expect(screen.getByRole('heading', { name: 'Edit project' }).parentElement).not.toContainElement(live);
+});
+
+test('the preview tabs are Card and Search, with Search showing first', async () => {
+  getProject.mockResolvedValue(project());
+  renderEditor();
+  await screen.findByRole('heading', { name: 'Edit project' });
+  expect(screen.queryByRole('radio', { name: 'Project page' })).toBeNull();
+  expect(screen.getByRole('radio', { name: 'Search', checked: true })).toBeInTheDocument();
+  expect(screen.getByRole('group', { name: 'Google result preview' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('radio', { name: 'Card' }));
+  expect(screen.getByRole('radio', { name: 'Card', checked: true })).toBeInTheDocument();
+});
+
+test('"Preview page" opens a new tab with the unsaved edits, and keeps it in step', async () => {
+  jest.useFakeTimers();
+  const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+  getProject.mockResolvedValue(project());
+  renderEditor();
+  await screen.findByRole('heading', { name: 'Edit project' });
+  fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Unsaved title' } });
+  fireEvent.click(screen.getByRole('button', { name: /Preview page/ }));
+  expect(open).toHaveBeenCalledWith('/admin/preview', 'portfolio-draft-preview');
+  expect(JSON.parse(window.localStorage.getItem('portfolio.admin.draftPreview')).project.title).toBe('Unsaved title');
+  fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Typed after opening' } });
+  act(() => jest.advanceTimersByTime(300));
+  expect(JSON.parse(window.localStorage.getItem('portfolio.admin.draftPreview')).project.title).toBe('Typed after opening');
+  expect(updateProject).not.toHaveBeenCalled();
+  open.mockRestore();
+  jest.useRealTimers();
 });
 
 test('a draft has no "View live page" (there is no live page)', async () => {
@@ -111,7 +137,7 @@ test('a draft has no "View live page" (there is no live page)', async () => {
   renderEditor();
   await screen.findByRole('heading', { name: 'Edit project' });
   expect(screen.queryByRole('link', { name: /View live page/ })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Preview page' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Preview page/ })).toBeInTheDocument();
 });
 
 test('Unpublish asks first, and Cancel changes nothing', async () => {
@@ -139,8 +165,8 @@ test('confirming unpublishes, then the editor behaves like a draft', async () =>
   await waitFor(() => expect(unpublishProject).toHaveBeenCalledWith('p1', 'admin-uid'));
   expect(await screen.findByText('"Why Weds" is now a draft.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Unpublish' })).toBeNull();
-  expect(screen.getByRole('button', { name: /Save & publish/ })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Save draft' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Publish' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /View live page/ })).toBeNull();
 });
 
@@ -168,4 +194,67 @@ test('a failed unpublish shows the error and leaves the project published', asyn
   fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Unpublish' }));
   expect(await screen.findByText(/Network down\./)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Unpublish' })).toBeInTheDocument();
+});
+
+/* ---------- V2: sections, conversion, checklist ---------- */
+
+test('every project opens with an active Project Overview section, filled from the old description', async () => {
+  getProject.mockResolvedValue(project({ description: 'Old story.' }));
+  renderEditor();
+  await screen.findByRole('heading', { name: 'Edit project' });
+  fireEvent.click(screen.getByRole('tab', { name: 'Project overview' }));
+  expect(screen.queryByRole('button', { name: /Convert to sections/ })).toBeNull();
+  expect(screen.getByLabelText(/^Section title/i, { selector: 'input' })).toHaveValue('Project Overview');
+  expect(screen.getAllByText('Old story.').length).toBeGreaterThan(0);
+  expect(screen.getByText('All changes saved')).toBeInTheDocument(); // nothing is changed until you edit
+});
+
+test('the checklist covers project details only and says sections are not checked', async () => {
+  getProject.mockResolvedValue(project({ status: 'draft', publishedAt: null, shortDescription: '' }));
+  renderEditor();
+  await screen.findByRole('heading', { name: 'Edit project' });
+  expect(screen.getByText(/Sections are never checked/)).toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: /short description/i }).length).toBeGreaterThan(0);
+});
+
+test('Publish is blocked by unresolved project details and never saves', async () => {
+  getProject.mockResolvedValue(project({ status: 'draft', publishedAt: null, shortDescription: '' }));
+  renderEditor();
+  await screen.findByRole('heading', { name: 'Edit project' });
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  expect(await screen.findByText(/Fix the project details/)).toBeInTheDocument();
+  expect(updateProject).not.toHaveBeenCalled();
+});
+
+test('the editor tabs switch in place and keep what was typed', async () => {
+  getProject.mockResolvedValue(project());
+  renderEditor();
+  await screen.findByRole('heading', { name: 'Edit project' });
+  fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Changed' } });
+  fireEvent.click(screen.getByRole('tab', { name: 'Project overview' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Project details' }));
+  expect(screen.getByLabelText(/^Title/)).toHaveValue('Changed');
+});
+
+test('a "Show post popup" project has no Project overview tab, and previews its popup instead of a page', async () => {
+  getProject.mockResolvedValue(project({ display: 'gallery' }));
+  renderEditor();
+  await screen.findByRole('heading', { name: 'Edit project' });
+  expect(screen.queryByRole('tab', { name: 'Project overview' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Preview popup' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /View live page/ })).toBeNull();
+});
+
+test('the editor toolbar has no strikethrough, and the preview shows three page actions', async () => {
+  getProject.mockResolvedValue(project({ status: 'draft', publishedAt: null }));
+  renderEditor();
+  await screen.findByRole('heading', { name: 'Edit project' });
+  expect(screen.getByRole('group', { name: /page actions/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /preview page/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /view live page/i })).toBeDisabled(); // a draft has no live page yet
+  expect(screen.getByRole('button', { name: /copy page link/i })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: /project overview/i }));
+  fireEvent.click(screen.getAllByRole('button', { name: /expand section/i })[0]);
+  expect(await screen.findByRole('button', { name: /bold/i })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /strikethrough/i })).not.toBeInTheDocument();
 });
