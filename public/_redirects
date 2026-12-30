@@ -6,5 +6,9 @@
 # One page per project: real title, description and content for search engines.
 /projects/:slug     /.netlify/functions/project-page             200!
 /projects           /#projects                                   301
+# A script or style file that no longer exists (an old tab after a deploy) must be a real 404.
+# Without this the rule below answers it with index.html, and the browser reports
+# "Unexpected token '<'" instead of a clear missing-file error. Files that exist are still served.
+/static/*           /static/:splat                               404
 # Single-page app: serve index.html for every other route (needed for /admin on refresh).
 /*                  /index.html                                  200

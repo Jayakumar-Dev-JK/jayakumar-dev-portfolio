@@ -3,6 +3,9 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { reloadOnStaleChunk } from './lib/reloadOnStaleChunk';
+
+reloadOnStaleChunk();
 
 // The admin area is loaded only when /admin is opened, so visitors never download it.
 const AdminApp = lazy(() => import('./admin/AdminApp'));
