@@ -37,6 +37,26 @@ function fromFields(fields) {
   return out;
 }
 
+// Section HTML -> plain paragraphs for the pre-rendered page (tags removed, entities decoded).
+function htmlToParagraphs(html) {
+  if (typeof html !== 'string') return [];
+  return html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    .split(/<\/(?:p|li|h3|h4|blockquote|pre|tr)>|<br\s*\/?>/i)
+    .map((chunk) =>
+      collapse(
+        chunk
+          .replace(/<[^>]*>/g, ' ')
+          .replace(/&nbsp;/g, ' ')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&amp;/g, '&')
+      )
+    )
+    .filter(Boolean);
+}
+
 // A Firestore REST document -> the fields the public page needs. Unsafe URLs are dropped.
 function parseProject(doc) {
   const data = fromFields(doc.fields);
@@ -47,6 +67,16 @@ function parseProject(doc) {
     type: data.type === 'Design' ? 'Design' : 'Development',
     shortDescription: collapse(data.shortDescription),
     description: typeof data.description === 'string' ? data.description.trim() : '',
+    contentMode: data.contentMode === 'sections' ? 'sections' : 'legacy',
+    sections: asList(data.sections)
+      .filter((s) => s && typeof s === 'object' && s.visible !== false)
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+      .map((s) => ({
+        title: collapse(s.title),
+        subtitle: collapse(s.subtitle),
+        text: htmlToParagraphs(s.html),
+        anchor: typeof s.anchor === 'string' ? s.anchor : '',
+      })),
     techStack: asList(data.techStack).filter((t) => typeof t === 'string' && t.trim()).map((t) => t.trim()),
     coverUrl: isHttps(data.coverMedia?.url) ? data.coverMedia.url : '',
     coverAlt: collapse(data.coverMedia?.alt),
@@ -80,7 +110,9 @@ function seoTitle(title) {
 
 function seoDescription(project) {
   let text = project.shortDescription;
-  if (text.length < 90 && project.description) text = `${text} ${collapse(project.description)}`.trim();
+  const body =
+    project.contentMode === 'sections' ? (project.sections || []).flatMap((s) => s.text).join(' ') : project.description;
+  if (text.length < 90 && body) text = `${text} ${collapse(body)}`.trim();
   if (!text) text = `${project.title} - a ${project.type.toLowerCase()} project by ${SITE_NAME}.`;
   return clip(text, DESCRIPTION_MAX);
 }
@@ -140,7 +172,16 @@ const paragraphsOf = (text) =>
   text ? text.split(/\n{2,}/).map((p) => `<p>${escapeHtml(collapse(p))}</p>`).join('') : '';
 
 function bodyHtml(project) {
-  const paragraphs = paragraphsOf(project.description);
+  const paragraphs =
+    project.contentMode === 'sections'
+      ? project.sections
+          .map(
+            (s) =>
+              `${s.title ? `<h2>${escapeHtml(s.title)}</h2>` : ''}${s.subtitle ? `<p>${escapeHtml(s.subtitle)}</p>` : ''}` +
+              s.text.map((t) => `<p>${escapeHtml(t)}</p>`).join('')
+          )
+          .join('')
+      : paragraphsOf(project.description);
   const tech = project.techStack.length
     ? `<h2>Technologies</h2><ul>${project.techStack.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`
     : '';

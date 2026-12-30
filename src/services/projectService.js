@@ -14,6 +14,7 @@ import {
 import { db } from '../lib/firebase';
 import { LEGACY_PROJECTS } from '../data/legacyProjects';
 import { nextPreviousSlugs, parseTags, parseVideoUrl, validateProject } from '../lib/validation';
+import { contentModeOf, serializeSections } from '../lib/sections';
 import { auditWrite } from './auditService';
 import { listCategories, seedDefaultCategories } from './categoryService';
 
@@ -53,6 +54,9 @@ function editableFields(input) {
     sortOrder: Number(input.sortOrder) || 0,
     display: input.display === 'gallery' ? 'gallery' : 'link',
     gallery,
+    // Structured page content. Placeholders are dropped and the HTML is sanitised again here.
+    contentMode: contentModeOf(input),
+    sections: serializeSections(input.sections || []),
   };
 }
 

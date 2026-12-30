@@ -298,3 +298,28 @@ test('home-page serves the enriched shell, and the plain shell when Firestore fa
   const noShell = createHomeHandler({ env: {}, fetchImpl: async () => ({ ok: false, status: 500 }) });
   assert.strictEqual((await noShell({ headers: {} })).statusCode, 302);
 });
+
+test('a sections project is rendered from its visible sections, not the old description', () => {
+  const arr = (values) => ({ arrayValue: { values } });
+  const map = (fields) => ({ mapValue: { fields } });
+  const project = seo.parseProject(
+    doc({
+      slug: str('laya'),
+      type: str('Development'),
+      title: str('Laya'),
+      shortDescription: str('Shop'),
+      description: str('OLD DESCRIPTION'),
+      contentMode: str('sections'),
+      sections: arr([
+        map({ title: str('Goal'), anchor: str('goal'), html: str('<p>Build a shop.</p>'), visible: { booleanValue: true }, order: { integerValue: '0' } }),
+        map({ title: str('Hidden'), anchor: str('hidden'), html: str('<p>Secret.</p>'), visible: { booleanValue: false }, order: { integerValue: '1' } }),
+      ]),
+    })
+  );
+  assert.strictEqual(project.contentMode, 'sections');
+  assert.deepStrictEqual(project.sections.map((s) => s.title), ['Goal']);
+  const html = seo.renderProjectPage(SHELL, project, 'https://example.com');
+  assert.ok(html.includes('Build a shop.'));
+  assert.ok(!html.includes('Secret.'));
+  assert.ok(!html.includes('OLD DESCRIPTION'));
+});
