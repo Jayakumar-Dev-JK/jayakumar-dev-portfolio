@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LEGACY_PROJECTS } from '../data/legacyProjects';
 import { PROJECT_TYPES } from '../lib/validation';
 import { listCategories } from '../services/categoryService';
 import {
   archiveProject,
-  importLegacyProjects,
   listProjects,
   permanentlyDeleteProject,
   publishProject,
@@ -19,7 +17,6 @@ import { SeoBadge } from './SeoPanel';
 import {
   FaCode,
   FaEllipsisV,
-  FaFileImport,
   FaList,
   FaPalette,
   FaPen,
@@ -215,8 +212,6 @@ export function ProjectsList() {
     filters.type !== 'all' || filters.category !== 'all' || filters.featured || Boolean(search);
   const clearFilters = () => setFilters((f) => ({ ...f, type: 'all', category: 'all', featured: false, search: '' }));
 
-  const legacyMissing = LEGACY_PROJECTS.some((l) => !data.projects.some((p) => p.slug === l.slug));
-
   // Runs an action with optional confirmation, then reports the outcome as a toast.
   const run = async (id, action, { dialog, success, undo } = {}) => {
     if (dialog && !(await confirm(dialog))) return;
@@ -343,19 +338,6 @@ export function ProjectsList() {
     );
   };
 
-  const runImport = () =>
-    run('import', async () => {
-      const count = await importLegacyProjects(uid);
-      if (count === 0) throw new Error('Nothing to import: all original projects already exist.');
-    }, {
-      dialog: {
-        title: 'Import the original projects?',
-        description: 'Adds the 4 projects that were built into the site as published Development projects.',
-        confirmLabel: 'Import',
-      },
-      success: 'Original projects imported and published.',
-    });
-
   const tabClass = (on) =>
     `inline-flex h-8 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-admin-accent max-md:min-h-11 ${
       on ? 'border-admin-accent-border bg-admin-accent-bg text-admin-accent-text' : 'border-admin-border text-admin-body hover:text-admin-accent'
@@ -369,7 +351,7 @@ export function ProjectsList() {
     <section aria-labelledby="projects-heading" className="flex flex-col gap-6">
       {confirmDialog}
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 id="projects-heading" className="text-xl font-bold text-admin-heading">
             Projects
@@ -381,18 +363,10 @@ export function ProjectsList() {
             automatically. Google picks new pages up on its own schedule.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {data.status === 'ready' && legacyMissing && (
-            <button type="button" className={buttonClass.secondary} onClick={runImport} disabled={busyId === 'import'}>
-              <Icon as={FaFileImport} size={14} />
-              {busyId === 'import' ? 'Importing…' : 'Import original projects'}
-            </button>
-          )}
-          <Link to="/admin/projects/new" className={buttonClass.primary}>
-            <Icon as={FaPlus} size={13} />
-            Add project
-          </Link>
-        </div>
+        <Link to="/admin/projects/new" className={buttonClass.primary}>
+          <Icon as={FaPlus} size={13} />
+          Add project
+        </Link>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
