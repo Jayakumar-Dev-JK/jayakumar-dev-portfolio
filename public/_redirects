@@ -10,5 +10,9 @@
 # Without this the rule below answers it with index.html, and the browser reports
 # "Unexpected token '<'" instead of a clear missing-file error. Files that exist are still served.
 /static/*           /static/:splat                               404
-# Single-page app: serve index.html for every other route (needed for /admin on refresh).
-/*                  /index.html                                  200
+# Single-page app routes that exist: the admin (needed for /admin on refresh).
+/admin              /index.html                                  200
+/admin/*            /index.html                                  200
+# Anything else is not a page. The app still loads (and shows its "Page not found" screen, marked
+# noindex), but the status is a real 404, so search engines don't report a "soft 404" for it.
+/*                  /index.html                                  404
