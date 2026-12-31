@@ -18,11 +18,14 @@ test('design is selected by default and shows the empty state', () => {
   expect(screen.getByText('Design projects are coming soon.')).toBeInTheDocument();
 });
 
-test('development opens on its first category that has projects, and the chips filter', () => {
+test('development opens on the All chip, and the other chips filter', () => {
   renderProjects();
   fireEvent.click(screen.getByRole('button', { name: 'Development' }));
-  // There is no "All" chip: the tab opens on Web Apps (the first category with projects).
-  expect(screen.queryByRole('button', { name: /^All/ })).toBeNull();
+  const all = screen.getByRole('button', { name: /^All/ });
+  expect(all).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(Number(all.textContent.match(/(\d+)$/)[1]));
+
+  fireEvent.click(screen.getByRole('button', { name: /Web Apps/ }));
   expect(screen.getByRole('button', { name: /Web Apps/ })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2);
 
@@ -30,10 +33,10 @@ test('development opens on its first category that has projects, and the chips f
   const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
   expect(titles).toEqual([expect.stringContaining('Laya')]);
 
-  // Switching tabs goes back to that tab's default category.
+  // Switching tabs goes back to All.
   fireEvent.click(screen.getByRole('button', { name: 'Design' }));
   fireEvent.click(screen.getByRole('button', { name: 'Development' }));
-  expect(screen.getByRole('button', { name: /Web Apps/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('cards without an image, or with a broken one, show the placeholder', () => {

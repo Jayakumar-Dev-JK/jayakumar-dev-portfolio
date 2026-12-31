@@ -307,17 +307,15 @@ export function ProjectCard({ project, onOpen, reveal, scrollMargin }) {
   );
 }
 
-// The category to show first in a tab: "Web App" when it has projects, otherwise the first category that
-// does. There is no "All" chip, so every tab always opens on a real category.
-function defaultCategory(projects, chips) {
-  const filled = (id) => projects.some((p) => p.categoryIds.includes(id));
-  return (chips.find((c) => c.id === 'web-app' && filled(c.id)) || chips.find((c) => filled(c.id)) || chips[0])?.id ?? null;
-}
+// The first chip of every tab: all of its projects. It is the default, so a tab opens on everything.
+const ALL_CHIP = { id: 'all', label: 'All' };
+// A list shows this many cards first; "Show more" reveals the rest.
+export const INITIAL_CARDS = 8;
 
 // `data` replaces the Firestore data (used by the tests).
 function ProjectsPage({ data }) {
   const [mode, setMode] = useState('design');
-  const [category, setCategory] = useState(null); // null = this tab's default category
+  const [category, setCategory] = useState(ALL_CHIP.id);
   const { status, projects: allProjects, categories } = usePortfolioData(data);
   const activeMode = MODES.find((m) => m.id === mode);
   const [openPost, setOpenPost] = useState(null);
@@ -388,15 +386,29 @@ function ProjectsPage({ data }) {
   }, [sticky, stickyTop]);
 
   const projects = allProjects.filter((p) => p.type === activeMode.type);
-  const countFor = (id) => projects.filter((p) => p.categoryIds.includes(id)).length;
+  const countFor = (id) => (id === ALL_CHIP.id ? projects.length : projects.filter((p) => p.categoryIds.includes(id)).length);
   // A category with no projects in this tab gets no chip: there would be nothing to show behind it.
-  const chips = categories
+  const categoryChips = categories
     .filter((c) => (c.projectTypes || []).includes(activeMode.type) && countFor(c.id) > 0)
     .map((c) => ({ id: c.id, label: c.name }));
-  // A chosen category that has since emptied (data changed) falls back to the tab's default.
-  const activeCategory = chips.some((c) => c.id === category) ? category : defaultCategory(projects, chips);
-  // A tab with no categories configured simply lists all of its projects.
-  const visibleProjects = chips.length === 0 ? projects : projects.filter((p) => p.categoryIds.includes(activeCategory));
+  // "All" leads the row. A tab with no categories configured shows no chips and lists every project.
+  const chips = categoryChips.length > 0 ? [ALL_CHIP, ...categoryChips] : [];
+  // A chosen category that has since emptied (data changed) falls back to All.
+  const activeCategory = chips.some((c) => c.id === category) ? category : ALL_CHIP.id;
+  const matching =
+    chips.length === 0 || activeCategory === ALL_CHIP.id ? projects : projects.filter((p) => p.categoryIds.includes(activeCategory));
+  // Expanding applies to the list it was clicked on; choosing another tab or chip collapses it again.
+  const listKey = `${mode}-${activeCategory}`;
+  const [expandedKey, setExpandedKey] = useState(null);
+  const expanded = expandedKey === listKey;
+  const visibleProjects = expanded ? matching : matching.slice(0, INITIAL_CARDS);
+  const hiddenCount = matching.length - visibleProjects.length;
+  const listRef = useRef(null);
+  // The button disappears once clicked, so keyboard focus moves to the first card that was added.
+  useEffect(() => {
+    if (expandedKey !== listKey) return;
+    listRef.current?.children[INITIAL_CARDS]?.querySelector('a, button')?.focus({ preventScroll: true });
+  }, [expandedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Switching tabs while scrolled deep lands on the first card of the new list, not mid-air.
   const firstRender = useRef(true);
@@ -413,7 +425,8 @@ function ProjectsPage({ data }) {
 
   const switchMode = (id) => {
     setMode(id);
-    setCategory(null);
+    setCategory(ALL_CHIP.id);
+    setExpandedKey(null);
   };
 
   // The pinned bar lets go while about half a screen of the list is still below it, so the last cards and the
@@ -471,7 +484,10 @@ function ProjectsPage({ data }) {
                 key={id}
                 type="button"
                 aria-pressed={activeCategory === id}
-                onClick={() => setCategory(id)}
+                onClick={() => {
+                  setCategory(id);
+                  setExpandedKey(null);
+                }}
                 className={`relative flex h-8 shrink-0 items-center gap-2 rounded-full border pl-3 pr-1.5 text-sm font-medium transition-colors before:absolute before:inset-x-0 before:-inset-y-[7px] before:content-[''] sm:before:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-300 sm:h-9 ${activeCategory === id
                     ? 'border-teal-400/40 bg-teal-400/10 text-teal-200'
                     : 'border-slate-700 text-slate-400 hover:text-teal-300'
@@ -507,6 +523,7 @@ function ProjectsPage({ data }) {
           under the (background-less) bar. Pure CSS: a scroll-linked animation in index.css, driven by these
           numbers. The page scrolls exactly as before; browsers without scroll-linked animations just skip it. */}
       <ul
+        ref={listRef}
         data-projects-cards=""
         className={`space-y-2 pt-3 md:grid md:grid-cols-2 md:gap-x-4 md:gap-y-2 md:space-y-0 lg:block lg:space-y-2 ${sticky ? 'projects-clip' : ''}`}
         style={{
@@ -525,12 +542,24 @@ function ProjectsPage({ data }) {
             key={`${mode}-${activeCategory}-${project.id}`}
             project={project}
             onOpen={openViewer}
-            reveal={index}
+            reveal={index >= INITIAL_CARDS ? index - INITIAL_CARDS : index}
             // A card scrolled into view by the keyboard must clear the pinned bar.
             scrollMargin={sticky ? stickyTop + barHeight + 8 : undefined}
           />
         ))}
       </ul>
+      {hiddenCount > 0 && (
+        <div className="flex justify-center pt-5">
+          <button
+            type="button"
+            onClick={() => setExpandedKey(listKey)}
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-700 px-5 text-sm font-medium text-slate-300 transition-colors hover:border-teal-400/40 hover:text-teal-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-300"
+          >
+            Show more
+            <span className="text-xs text-slate-400">{hiddenCount} more</span>
+          </button>
+        </div>
+      )}
       {openPost && (
         <PostViewer
           project={openPost}
