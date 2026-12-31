@@ -48,6 +48,8 @@
 .pj-herogrid.solo { grid-template-columns: minmax(0, 1fr); }
 .pj-hero h1 { font-size: 34px; line-height: 42px; font-weight: 700; letter-spacing: -0.8px; margin-bottom: 14px;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* A long title (see ProjectHero) steps down a size so it reads in two lines instead of being cut. */
+.pj-hero h1[data-long] { font-size: 28px; line-height: 36px; letter-spacing: -0.6px; }
 .pj-lead { font-size: 16px; line-height: 26px; max-width: 54ch; }
 .pj .pj-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; list-style: none; }
 .pj-chip:hover { background: rgba(45, 212, 191, 0.2); transform: translateY(-1px); }
@@ -76,6 +78,9 @@
 .pj-grid { display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 40px; align-items: start; }
 .pj-grid.solo { grid-template-columns: minmax(0, 1fr); }
 .pj-grid > article { min-width: 0; }
+/* The footer sits under the article; the Contents rail spans both rows so it stays pinned beside it. */
+.pj-grid > .pf { grid-column: -2 / -1; min-width: 0; }
+.pj-grid:not(.solo) > .pj-toc { grid-row: span 2; }
 .pj-toc { position: sticky; top: calc(var(--pj-h) + 16px); max-height: calc(100vh - var(--pj-h) - 32px); overflow: auto; scrollbar-width: none; padding: 2px 0; }
 .pj-toc::-webkit-scrollbar { display: none; }
 .pj-cap { font-size: 11px; line-height: 16px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; color: #76869d; margin-bottom: 8px; }
@@ -98,7 +103,7 @@
 .pj-prog { display: none; }
 
 .pj-sec { margin-bottom: 40px; scroll-margin-top: calc(var(--pj-h) + 18px); }
-.pj-grid:not(.solo) .pj-sec:last-child { min-height: calc(100vh - var(--pj-h) - 140px); margin-bottom: 0; }
+.pj-grid:not(.solo) .pj-sec:last-child { margin-bottom: 0; }
 .pj-sec:last-child { margin-bottom: 0; }
 .pj-sec h2 { display: flex; align-items: center; gap: 11px; font-size: 20px; line-height: 28px; font-weight: 700; color: #e2e8f0; transition: color 0.25s ease; }
 .pj-sec h2::before { content: ''; width: 3px; height: 18px; border-radius: 2px; background: #475569; flex: none; transition: height 0.25s ease, background 0.25s ease; }
@@ -152,8 +157,11 @@
   .pj-herogrid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .pj-hero { padding-bottom: 32px; }
   .pj-hero h1 { font-size: 28px; line-height: 36px; }
+  .pj-hero h1[data-long] { font-size: 24px; line-height: 32px; }
   .pj-body { padding-top: 0; }
   .pj-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .pj-grid:not(.solo) > .pj-toc { grid-row: auto; }
+  .pj-body { padding-bottom: 0; }
   .pj-toc { top: var(--pj-h); z-index: 3; max-height: none; overflow: visible; background: #0f172a; border-bottom: 1px solid rgba(51, 65, 85, 0.5); padding: 12px 0 11px; }
   .pj-cap, .pj-line { display: none; }
   .pj-toc nav { flex-direction: row; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding-bottom: 2px; }
@@ -170,6 +178,7 @@
 @container (max-width: 560px) {
   .pj-in { padding: 0 16px; }
   .pj-hero h1 { font-size: 24px; line-height: 32px; }
+  .pj-hero h1[data-long] { font-size: 21px; line-height: 28px; }
   .pj-rich ul { grid-template-columns: 1fr; }
 }
 /* Entrance: the hero and sections rise in once, when they first appear. */
