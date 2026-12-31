@@ -193,7 +193,7 @@ export default function ProjectDetailsForm({
         </div>
       )}
 
-      <Field id="projectUrl" label="Primary link" hint="Shown as the 'View project' button on the project page: live site, Figma, Behance… https:// only." error={errors.projectUrl}>
+      <Field id="projectUrl" label="Primary link" hint="Shown as the 'View project' button on the project page: live site, Figma, Behance… https:// only. Leave it empty and the first additional link becomes the primary button." error={errors.projectUrl}>
         <input id="projectUrl" type="url" className={inputClass} value={form.projectUrl}
           onChange={(e) => update('projectUrl', e.target.value)} {...errorProps('projectUrl')} />
       </Field>

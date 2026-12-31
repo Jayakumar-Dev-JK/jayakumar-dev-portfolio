@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fitImageSrcSet, fitImageUrl } from '../lib/images';
+import { projectLinks } from '../lib/primaryLink';
 
 // Instagram-style popup for design posts (posters, banners…): image carousel + details.
 
@@ -114,7 +115,7 @@ export default function PostViewer({ project, categoryNames = [], onClose, onLin
   const slide = slides[index];
   const navButton =
     'absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900/70 text-slate-100 transition-colors hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-300';
-  const links = [...(project.href ? [{ label: 'View project', url: project.href, primary: true }] : []), ...(project.links || [])];
+  const links = projectLinks(project);
 
   return createPortal(
     <div
