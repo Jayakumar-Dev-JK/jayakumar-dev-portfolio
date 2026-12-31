@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom';
 import { isFirebaseConfigured } from '../lib/firebaseConfig';
 import { htmlToText } from '../lib/sanitizeHtml';
+import { projectLinks } from '../lib/primaryLink';
 import { publicSections } from '../lib/sections';
 import { ContentsNav, SectionArticle, SectionFigures } from './project/ProjectSections';
 import { ProjectHero, StickyTopBar } from './project/ProjectHero';
 import { useScrollSpy } from './project/useScrollSpy';
 import { useCursorSpotlight } from './project/useCursorSpotlight';
 import { useStuckHeader } from './project/usePageScroll';
+import ProjectFooter, { BackToTopButton } from '../components/ProjectFooter';
 import './projectPage.css';
 import { SITE_URL, seoDescription, seoTitle, usePageMeta } from '../lib/pageMeta';
 import { resolveProject } from '../lib/projectLookup';
@@ -113,7 +115,7 @@ export function ProjectDetails({ project, categories, preview = false }) {
   const categoryNames = (project.categoryIds || [])
     .map((id) => categories.find((c) => c.id === id)?.name)
     .filter(Boolean);
-  const links = [...(project.href ? [{ label: 'View project', url: project.href }] : []), ...(project.links || [])];
+  const links = projectLinks(project);
   const extraImages = (project.gallery || []).filter((img) => img.url !== project.thumbnail);
 
   const toc = sections.filter((s) => s.title && s.anchor);
@@ -165,9 +167,9 @@ export function ProjectDetails({ project, categories, preview = false }) {
         links={links}
         onLinkClick={(link) => !preview && track('recordOutboundClick', project.id, link.url)}
       />
-      {hasBody && (
-        <div className="pj-body">
-          <div className="pj-in">
+      <div className="pj-body">
+        <div className="pj-in">
+          {hasBody ? (
             <div className={`pj-grid${toc.length > 1 ? '' : ' solo'}`}>
               {toc.length > 1 && <ContentsNav items={toc} active={active} progress={progress} onGo={goTo} />}
               <article ref={articleRef} aria-label="Project details">
@@ -185,10 +187,15 @@ export function ProjectDetails({ project, categories, preview = false }) {
                   }
                 />
               </article>
+              {/* The same thank-you footer on every project page, in the content column beside the Contents rail. */}
+              <ProjectFooter />
             </div>
-          </div>
+          ) : (
+            <ProjectFooter />
+          )}
         </div>
-      )}
+      </div>
+      <BackToTopButton />
     </main>
   );
 }

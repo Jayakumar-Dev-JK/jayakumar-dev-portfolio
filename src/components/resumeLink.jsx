@@ -1,23 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { isFirebaseConfigured } from '../lib/firebaseConfig';
+import React from 'react';
+import { usePublishedResume } from './usePublishedResume';
 
 // "View Full Resume" link to the resume published in the admin. Hidden when none is published.
 function ResumeLink() {
-  const [resume, setResume] = useState(null);
-
-  useEffect(() => {
-    if (!isFirebaseConfigured) return undefined;
-    let cancelled = false;
-    import('../services/publicResumeService')
-      .then(({ fetchPublishedResume }) => fetchPublishedResume())
-      .then((published) => {
-        if (!cancelled) setResume(published);
-      })
-      .catch((err) => console.error('Failed to load resume', err));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const resume = usePublishedResume();
 
   if (!resume) return null;
 

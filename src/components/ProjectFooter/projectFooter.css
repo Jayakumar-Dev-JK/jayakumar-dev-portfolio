@@ -1,0 +1,85 @@
+/* Project page footer and back-to-top button. Colours reuse the project page's tokens (projectPage.css):
+   panel rgba(8,17,38,.55), borders rgba(51,65,85,.5), headings #E2E8F0, body #94A3B8, muted #76869D, teal #2DD4BF.
+   The footer sizes itself from the page container (.pj), so the admin preview matches a phone too. */
+.pf {
+  margin-top: 56px;
+  padding: 48px 32px 0;
+  background: rgba(8, 17, 38, 0.55);
+  border-top: 1px solid #2dd4bf;
+  border-radius: 0 0 12px 12px;
+  color: #94a3b8;
+}
+/* One left-aligned column: message, then the two actions under it. */
+.pf-row { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
+.pf-text { min-width: 0; }
+.pj .pf-eyebrow { font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #2dd4bf; margin-bottom: 10px; }
+.pj .pf-title { font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.3px; color: #f1f5f9; margin-bottom: 10px; }
+.pj .pf-lead { font-size: 15px; line-height: 1.6; color: #94a3b8; max-width: 520px; }
+
+.pf-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.pj .pf-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid transparent;
+  font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.pf-btn svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pj .pf-primary { background: #2dd4bf; color: #042f2e; }
+.pj .pf-primary:hover { background: #5eead4; }
+.pj .pf-secondary { border-color: #475569; color: #e2e8f0; }
+.pj .pf-secondary:hover { border-color: #2dd4bf; color: #5eead4; }
+.pj .pf :focus-visible, .pf-top:focus-visible { outline: 2px solid #2dd4bf; outline-offset: 3px; }
+.pj .pf-btn:focus-visible { border-radius: 8px; }
+
+.pf-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+  margin-top: 40px; padding: 22px 0 28px; border-top: 1px solid rgba(51, 65, 85, 0.5);
+}
+/* The home page's social profiles, smaller. Each link is a 40px target around a 24px icon. */
+.pj .pf-social { display: flex; align-items: center; gap: 4px; margin: 0 0 0 -8px; list-style: none; }
+.pj .pf-social-link { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; color: #94a3b8; transition: color 0.2s ease; }
+.pj .pf-social-link:hover { color: #5eead4; }
+.pf-social-icon { width: 24px; height: 24px; }
+.pj .pf-copy { font-size: 12px; line-height: 18px; color: #8b9ab0; }
+
+/* Narrow page: the footer runs edge to edge under the last section. */
+@container (max-width: 900px) {
+  .pf { margin: 48px -22px 0; padding: 40px 22px 0; border-radius: 0; }
+  .pf-bar { padding-bottom: 92px; } /* clear of the round button, which sits over the last lines */
+}
+@container (max-width: 560px) {
+  .pf { margin: 40px -16px 0; padding: 40px 20px 0; }
+  .pf-row { gap: 28px; }
+  .pf-text, .pf-actions { flex-basis: 100%; }
+  .pj .pf-title { font-size: 21px; }
+  .pj .pf-lead { font-size: 14px; }
+  .pf-actions { flex-direction: column; gap: 12px; }
+  .pf-actions { align-self: stretch; }
+  .pj .pf-btn { width: 100%; min-height: 44px; }
+  .pf-bar { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+
+/* Back to top: always shown, fixed in place. Below the sticky header (z-index 40) and any dialog.
+   Until the page has scrolled 10% it is dimmed and disabled (no hover, no click). */
+.pf-top {
+  position: fixed; right: 24px; bottom: 24px; z-index: 30;
+  width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: #0d1633; color: #2dd4bf; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+.pf-top:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+.pf-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; }
+.pf-ring-track { stroke: #2a3a6e; stroke-width: 3; transition: stroke 0.2s ease; }
+.pf-ring-fill { stroke: #2dd4bf; stroke-width: 3; stroke-linecap: round; transition: stroke 0.2s ease; }
+.pf-arrow { position: relative; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pf-top:not(:disabled):hover { background: #2dd4bf; color: #042f2e; transform: translateY(-3px); }
+.pf-top:not(:disabled):hover .pf-ring-fill { stroke: #042f2e; }
+.pf-top:not(:disabled):hover .pf-ring-track { stroke: rgba(4, 32, 28, 0.25); }
+@media (max-width: 560px) {
+  .pf-top { right: 16px; bottom: 16px; width: 52px; height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-top, .pf-ring-track, .pf-ring-fill, .pj .pf-btn, .pj .pf-social-link { transition: none; }
+  .pf-top:not(:disabled):hover { transform: none; }
+}

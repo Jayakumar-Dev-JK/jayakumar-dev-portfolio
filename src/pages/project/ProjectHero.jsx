@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { FaArrowLeft, FaExternalLinkAlt } from 'react-icons/fa';
 import { fitImageSrcSet, fitImageUrl } from '../../lib/images';
 
+// Titles longer than this get a smaller hero heading (see projectPage.css).
+const LONG_TITLE = 40;
+
 // Sticky top bar: transparent above the title, solid once the page has scrolled (see usePageScroll).
 export function StickyTopBar({ eyebrow, preview }) {
   const back = (
@@ -51,7 +54,7 @@ export function ProjectHero({ project, links, onLinkClick }) {
       <div className="pj-in">
         <div className={`pj-herogrid${hasMedia ? '' : ' solo'}`}>
           <div className="min-w-0">
-            <h1 title={project.title}>{project.title}</h1>
+            <h1 title={project.title} data-long={project.title.length > LONG_TITLE ? '' : undefined}>{project.title}</h1>
             {project.description && <p className="pj-lead">{project.description}</p>}
             {project.tags.length > 0 && (
               <>

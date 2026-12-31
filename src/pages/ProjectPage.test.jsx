@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ProjectPage from './ProjectPage';
-import { ProjectCtaButtons } from './project/ProjectHero';
+import { ProjectCtaButtons, ProjectHero } from './project/ProjectHero';
 import { ContentsNav, SectionArticle } from './project/ProjectSections';
 
 // No REACT_APP_FIREBASE_* variables in tests, so the page uses the built-in projects.
@@ -95,4 +95,26 @@ test('three link buttons that share one URL all render', async () => {
   expect(screen.getAllByRole('link')).toHaveLength(3);
   expect(spy.mock.calls.filter((c) => /same key/i.test(String(c[0])))).toHaveLength(0);
   spy.mockRestore();
+});
+
+test('a long title gets the smaller hero heading, a short one does not', () => {
+  const heading = (title) => {
+    const { container, unmount } = render(
+      <ProjectHero project={{ title, description: '', tags: [], images: [], categories: [] }} links={[]} onLinkClick={() => {}} />,
+      { wrapper: MemoryRouter }
+    );
+    const h1 = container.querySelector('h1');
+    const long = h1.hasAttribute('data-long');
+    unmount();
+    return long;
+  };
+  expect(heading('Smart Admin Panel - Mobile E-Commerce Dashboard')).toBe(true);
+  expect(heading('Why Weds')).toBe(false);
+});
+
+test('every project page ends with the thank-you footer, which is not a section', () => {
+  renderAt('/projects/laya');
+  expect(screen.getByRole('heading', { name: "Let's create something meaningful together." })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Back to top' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /meaningful together|Thank you/ })).toBeNull();
 });
